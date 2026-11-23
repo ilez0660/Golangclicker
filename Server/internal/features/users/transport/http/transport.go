@@ -46,7 +46,7 @@ func (h *UsersHTTPHandler) Routes() []core_http_server.Route {
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "/users/me", // Фронт стучится именно сюда
+			Path:    "/users/me", 
 			Handler: h.GetUser,
 		},
 		{

@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	core_logger "github.com/ilez0660/Golangclicker/Server/internal/core/logger"
+	core_redis_repository "github.com/ilez0660/Golangclicker/Server/internal/core/repository/Redis"
 	core_http_request "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/request"
 	core_http_response "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/response"
-	core_http_utils "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/utils"
 )
 
 type LoginRequest struct {
@@ -30,7 +30,7 @@ func (h *UsersHTTPHandler) Login(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	core_http_utils.CreateSession(rw, userDomain.ID)
+	core_redis_repository.CreateSession(rw, userDomain.ID)
 
 	response := dtoFromDomain(userDomain)
 	responseHandler.JSONResponse(response, http.StatusOK)
