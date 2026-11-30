@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS clicker.users(
         email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
     )
 );
-CREATE TABLE IF NOT EXISTS clicker.clicks(
-    user_id INT NOT NULL REFERENCES clicker.users(id) ON DELETE CASCADE,
-    click BIGINT DEFAULT 0
+CREATE TABLE IF NOT EXISTS clicker.clicks (
+    user_id INT PRIMARY KEY REFERENCES clicker.users(id) ON DELETE CASCADE,
+    click BIGINT NOT NULL DEFAULT 0 CHECK (click >= 0)
 );

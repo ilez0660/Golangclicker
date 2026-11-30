@@ -42,10 +42,10 @@ const API = {
     return this.request("/counter");
   },
 
-  addClick(delta = 1) {
+  setCounter(click) {
     return this.request("/counter", {
-      method: "POST",
-      body: JSON.stringify({ delta }),
+        method: "POST",
+        body: JSON.stringify({ click }),
     });
   },
 
@@ -53,13 +53,13 @@ const API = {
     return this.request("/users/logout", { method: "POST" });
   },
 
-  saveClicksOnUnload(delta) {
+  saveCounterOnUnload(click) {
     return fetch(this.url("/counter"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ delta }),
-      keepalive: true,
-      credentials: "include",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ click }),
+        keepalive: true,
+        credentials: "include",
     });
   },
 };
