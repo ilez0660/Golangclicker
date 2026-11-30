@@ -1,4 +1,4 @@
-package users_postgres_repository
+package users_repository_postgres
 
 import core_postgres_pool "github.com/ilez0660/Golangclicker/Server/internal/core/repository/postgres/pool"
 

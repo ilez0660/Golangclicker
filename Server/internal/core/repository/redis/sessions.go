@@ -1,16 +1,25 @@
-package core_http_utils
+package core_redis_client
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
-	"sync"
+	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 var (
-	sessionMu sync.Mutex
-	sessions  = map[string]int{}   
+	rdb *redis.Client
+	ctx = context.Background()
 )
+
+func InitRedis(addr string) {
+	rdb = redis.NewClient(&redis.Options{
+		Addr: addr,
+	})
+}
 
 func newSessionID() string {
 	b := make([]byte, 16)
@@ -21,9 +30,11 @@ func newSessionID() string {
 func CreateSession(w http.ResponseWriter, userID int) {
 	sid := newSessionID()
 
-	sessionMu.Lock()
-	sessions[sid] = userID
-	sessionMu.Unlock()
+	err := rdb.Set(ctx, "session:"+sid, userID, 7*24*time.Hour).Err()
+	if err != nil {
+		http.Error(w, "session storage error", http.StatusInternalServerError)
+		return
+	}
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
@@ -40,17 +51,18 @@ func GetUserIDFromSession(r *http.Request) (int, bool) {
 	if err != nil {
 		return 0, false
 	}
-	sessionMu.Lock()
-	defer sessionMu.Unlock()
-	id, ok := sessions[cookie.Value]
-	return id, ok
+
+	val, err := rdb.Get(ctx, "session:"+cookie.Value).Int()
+	if err != nil {
+		return 0, false
+	}
+	return val, true
 }
 
 func DestroySession(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("session_id"); err == nil {
-		sessionMu.Lock()
-		delete(sessions, cookie.Value)
-		sessionMu.Unlock()
+
+		rdb.Del(ctx, "session:"+cookie.Value)
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",

@@ -8,24 +8,31 @@ dc-close:
 	@docker compose down
 env-up:
 	@docker compose up -d postgres && \
-	docker compose up -d port-forwarder
+	make env-postgres-port-forward && \
+	docker compose up -d redis && \
+	make env-redis-port-forward
 env-down:
 	@docker compose down postgres && \
-	docker compose down port-forwarder
+	make env-postgres-port-close && \
+	docker compose down redis && \
+	make env-redis-port-close
 env-cleanup:
-	@read -p "Очистить все volume файлы окружения? Опасность утери данных. [y/N]: " ans; \
+	@read -p "Очистить ВСЁ окружение (контейнеры + volumes pgdata/redis-data)? Данные будут утеряны. [y/N]: " ans; \
 	if [ "$$ans" = "y" ]; then \
-		docker compose down postgres port-forwarder && \
-		rm -rf out/pgdata && \
-		echo "Файлы окружения очищены"; \
+		docker compose down -v --remove-orphans && \
+		echo "Окружение очищено"; \
 	else \
-		echo "Очистка окружения отменена"; \
+		echo "Очистка отменена"; \
 	fi
 
-env-port-forward:
-	@docker compose up -d port-forwarder
-env-port-close:
-	@docker compose down port-forwarder
+env-postgres-port-forward:
+	@docker compose up -d postgres-port-forwarder
+env-postgres-port-close:
+	@docker compose down postgres-port-forwarder
+env-redis-port-forward:
+	@docker compose up -d redis-port-forwarder
+env-redis-port-close:
+	@docker compose down redis-port-forwarder
 migrate-create:
 	@if [ -z "$(seq)" ]; then \
 		echo "seq is empty. make migrate-create seq=init";\
@@ -53,5 +60,6 @@ migrate-actions:
 start-clicker:
 	@export LOGGER_FOLDER="${PROJECT_ROOT}/out/logs" && \
 	export POSTGRES_HOST=localhost && \
+	export REDIS_HOST=127.0.0.1 && \
 	go mod tidy && \
 	go run Server/cmd/clicker/main.go

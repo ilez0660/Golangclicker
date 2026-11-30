@@ -50,7 +50,7 @@ const API = {
   },
 
   logout() {
-    return this.request("/logout", { method: "POST" });
+    return this.request("/users/logout", { method: "POST" });
   },
 
   saveClicksOnUnload(delta) {

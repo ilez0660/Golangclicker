@@ -11,5 +11,5 @@ CREATE TABLE IF NOT EXISTS clicker.users(
 );
 CREATE TABLE IF NOT EXISTS clicker.clicks(
     user_id INT NOT NULL REFERENCES clicker.users(id) ON DELETE CASCADE,
-    click BIGINT
+    click BIGINT DEFAULT 0
 );

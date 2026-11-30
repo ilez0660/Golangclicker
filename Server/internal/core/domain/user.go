@@ -41,18 +41,18 @@ func NewUserUninitialized(
 	)
 }
 
-func (u *User) Validate() error{
+func (u *User) Validate() error {
 	fullNameLength := len([]rune(u.FullName))
-	if fullNameLength < 3 || fullNameLength > 100{
+	if fullNameLength < 3 || fullNameLength > 100 {
 		return fmt.Errorf(
 			"invalid `FullName` len: %d: %w",
 			fullNameLength,
 			core_errors.ErrInvalidArgument,
 		)
 	}
-	if u.Email != nil{
+	if u.Email != nil {
 		emailLen := len([]rune(*u.Email))
-		if emailLen < 10 || emailLen > 50{
+		if emailLen < 10 || emailLen > 50 {
 			return fmt.Errorf(
 				"invalid `Email` len: %d: %w",
 				emailLen,
@@ -61,7 +61,7 @@ func (u *User) Validate() error{
 		}
 		re := regexp.MustCompile(`^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`)
 
-		if !re.MatchString(*u.Email){
+		if !re.MatchString(*u.Email) {
 			return fmt.Errorf(
 				"invalid `Email` format: %w",
 				core_errors.ErrInvalidArgument,
