@@ -1,4 +1,4 @@
-package core_redis_repository
+package core_redis_client
 
 import (
 	"context"

@@ -27,7 +27,7 @@ func NewConfig() (Config,error){
 	return config,nil
 }
 
-func NewCofigMusst() Config{
+func NewConfigMust() Config{
 	config, err := NewConfig()
 	if err != nil{
 		err = fmt.Errorf("getPostgres connection pool config: %w", err)

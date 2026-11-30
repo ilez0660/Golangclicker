@@ -1,4 +1,4 @@
-package users_postgres_repository
+package users_repository_postgres
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"github.com/ilez0660/Golangclicker/Server/internal/core/domain"
 )
 
-func (r *UsersRepository) CreateUser(ctx context.Context,user domain.User) (domain.User, error){
-	ctx,cancel := context.WithTimeout(ctx, r.pool.OpTimeout())
+func (r *UsersRepository) CreateUser(ctx context.Context, user domain.User) (domain.User, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.pool.OpTimeout())
 	defer cancel()
 	query := `
 	INSERT INTO clicker.users (full_name,email)
@@ -20,14 +20,14 @@ func (r *UsersRepository) CreateUser(ctx context.Context,user domain.User) (doma
 
 	var userModel UserModel
 
-	err:= row.Scan(
+	err := row.Scan(
 		&userModel.ID,
 		&userModel.Version,
 		&userModel.FullName,
 		&userModel.Email,
 	)
 
-	if err != nil{
+	if err != nil {
 		return domain.User{}, fmt.Errorf("scan error: %w", err)
 	}
 
@@ -38,5 +38,5 @@ func (r *UsersRepository) CreateUser(ctx context.Context,user domain.User) (doma
 		user.Email,
 	)
 
-	return userDomain,nil
+	return userDomain, nil
 }

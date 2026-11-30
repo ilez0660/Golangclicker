@@ -6,20 +6,22 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	core_logger "github.com/ilez0660/Golangclicker/Server/internal/core/logger"
-	core_redis_repository "github.com/ilez0660/Golangclicker/Server/internal/core/repository/Redis"
 	core_postgres_pool "github.com/ilez0660/Golangclicker/Server/internal/core/repository/postgres/pool"
+	core_redis_client "github.com/ilez0660/Golangclicker/Server/internal/core/repository/redis"
 	core_http_middleware "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/middleware"
 	core_http_server "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/server"
-	users_postgres_repository "github.com/ilez0660/Golangclicker/Server/internal/features/users/repository/postgres"
+	users_repository_postgres "github.com/ilez0660/Golangclicker/Server/internal/features/users/repository/postgres"
+	users_repository_redis "github.com/ilez0660/Golangclicker/Server/internal/features/users/repository/redis"
 	users_service "github.com/ilez0660/Golangclicker/Server/internal/features/users/servic"
 	users_transport_http "github.com/ilez0660/Golangclicker/Server/internal/features/users/transport/http"
 	"go.uber.org/zap"
 )
 
 func main() {
-
+	sessionTTL := 24 * time.Hour
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		syscall.SIGINT, syscall.SIGTERM,
@@ -36,20 +38,36 @@ func main() {
 	logger.Debug("initializing postgres connection pool")
 	pool, err := core_postgres_pool.NewConnectionPool(
 		ctx,
-		core_postgres_pool.NewCofigMusst(),
+		core_postgres_pool.NewConfigMust(),
 	)
 	if err != nil {
 		logger.Fatal("failed to init postgres connection pool", zap.Error(err))
 	}
 	defer pool.Close()
 
-	core_redis_repository.InitRedis(core_redis_repository.NewCofigMust())
+	config, err := core_redis_client.NewRedisClient(
+		ctx,
+		core_redis_client.NewConfigMust(),
+	)
+	if err != nil {
+		logger.Fatal("failed to init redis client", zap.Error(err))
+	}
+	defer config.Close()
 
 	logger.Debug("initializing feature", zap.String("feature", "users"))
-	usersRepository := users_postgres_repository.NewUsersRepository(pool)
-	userService := users_service.NewUsersService(usersRepository)
+	usersRepository := users_repository_postgres.NewUsersRepository(pool)
+	sessionRepository := users_repository_redis.NewRedisRepository(config)
 
-	usersTransportHTTP := users_transport_http.NewUsersHTTPHandler(userService)
+	userService := users_service.NewUsersService(
+		usersRepository,
+		sessionRepository,
+		sessionTTL,
+	)
+
+	usersTransportHTTP := users_transport_http.NewUsersHTTPHandler(
+		userService,
+		sessionTTL,
+	)
 
 	logger.Debug("initializing HTTP server")
 

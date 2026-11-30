@@ -5,7 +5,7 @@ import (
 
 	"github.com/ilez0660/Golangclicker/Server/internal/core/domain"
 	core_logger "github.com/ilez0660/Golangclicker/Server/internal/core/logger"
-	core_redis_repository "github.com/ilez0660/Golangclicker/Server/internal/core/repository/Redis"
+
 	core_http_request "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/request"
 	core_http_response "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/response"
 )
@@ -23,30 +23,36 @@ type CreateUserResponse struct {
 }
 
 func (h *UsersHTTPHandler) CreateUser(rw http.ResponseWriter, r *http.Request) {
+    ctx := r.Context()
+    log := core_logger.FromContext(ctx)
+    responseHandler := core_http_response.NewHTTPResponseHandler(log, rw)
 
-	ctx := r.Context()
-	log := core_logger.FromContext(ctx)
-	responseHandler := core_http_response.NewHTTPResponseHandler(log, rw)
+    var request CreateUserRequest
+    if err := core_http_request.DecodeAndValidateRequest(r, &request); err != nil {
+        responseHandler.ErrorResponse(err, "failed to decode and validate HTTP request")
+        return
+    }
 
-	var request CreateUserRequest
-	if err := core_http_request.DecodeAndValidateRequest(r, &request); err != nil {
-		responseHandler.ErrorResponse(err, "failed to decode and validate HTTP request")
+    userDomain := domainFromDTO(request)
 
-		return
-	}
-	userDomain := domainFromDTO(request)
+    userDomain, sessionID, err := h.usersService.CreateUser(ctx, userDomain)
+    if err != nil {
+        responseHandler.ErrorResponse(err, "failed to create user")
+        return
+    }
 
-	userDomain, err := h.usersService.CreateUser(ctx, userDomain)
-	if err != nil {
-		responseHandler.ErrorResponse(err, "failed to create user")
+    http.SetCookie(rw, &http.Cookie{
+        Name:     "session_id",
+        Value:    sessionID,
+        Path:     "/",
+        HttpOnly: true,
+        Secure:   true,
+        SameSite: http.SameSiteLaxMode,
+        MaxAge: int(h.sessionTTL.Seconds()),
+    })
 
-		return
-	}
-
-	core_redis_repository.CreateSession(rw, userDomain.ID)
-
-	response := dtoFromDomain(userDomain)
-	responseHandler.JSONResponse(response, http.StatusCreated)
+    response := dtoFromDomain(userDomain)
+    responseHandler.JSONResponse(response, http.StatusCreated)
 }
 
 func domainFromDTO(dto CreateUserRequest) domain.User {

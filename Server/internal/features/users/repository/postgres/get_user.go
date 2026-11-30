@@ -1,4 +1,4 @@
-package users_postgres_repository
+package users_repository_postgres
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/ilez0660/Golangclicker/Server/internal/core/domain"
+	core_errors "github.com/ilez0660/Golangclicker/Server/internal/core/errors"
 )
 
 func (r *UsersRepository) GetUserByID(ctx context.Context, userID int) (domain.User, error) {
@@ -40,7 +41,6 @@ func (r *UsersRepository) GetUserByEmail(ctx context.Context, email string) (dom
 	ctx, cancel := context.WithTimeout(ctx, r.pool.OpTimeout())
 	defer cancel()
 
-
 	query := `
 	SELECT id, version, full_name, email 
 	FROM clicker.users 
@@ -57,8 +57,9 @@ func (r *UsersRepository) GetUserByEmail(ctx context.Context, email string) (dom
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.User{}, fmt.Errorf("пользователь с email %s не найден", email)
+			return domain.User{}, core_errors.ErrNotFound
 		}
+
 		return domain.User{}, fmt.Errorf("ошибка при получении пользователя: %w", err)
 	}
 
