@@ -13,18 +13,26 @@ import (
 	core_redis_client "github.com/ilez0660/Golangclicker/Server/internal/core/repository/redis"
 	core_http_middleware "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/middleware"
 	core_http_server "github.com/ilez0660/Golangclicker/Server/internal/core/transport/http/server"
+
+	counter_repository_postgres "github.com/ilez0660/Golangclicker/Server/internal/features/counter/repository/postgres"
+	counter_service "github.com/ilez0660/Golangclicker/Server/internal/features/counter/servic"
+	counter_transport_http "github.com/ilez0660/Golangclicker/Server/internal/features/counter/transport/http"
+
 	users_repository_postgres "github.com/ilez0660/Golangclicker/Server/internal/features/users/repository/postgres"
 	users_repository_redis "github.com/ilez0660/Golangclicker/Server/internal/features/users/repository/redis"
 	users_service "github.com/ilez0660/Golangclicker/Server/internal/features/users/servic"
 	users_transport_http "github.com/ilez0660/Golangclicker/Server/internal/features/users/transport/http"
+
 	"go.uber.org/zap"
 )
 
 func main() {
 	sessionTTL := 24 * time.Hour
+
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
-		syscall.SIGINT, syscall.SIGTERM,
+		syscall.SIGINT,
+		syscall.SIGTERM,
 	)
 	defer cancel()
 
@@ -36,6 +44,7 @@ func main() {
 	defer logger.Close()
 
 	logger.Debug("initializing postgres connection pool")
+
 	pool, err := core_postgres_pool.NewConnectionPool(
 		ctx,
 		core_postgres_pool.NewConfigMust(),
@@ -55,6 +64,7 @@ func main() {
 	defer config.Close()
 
 	logger.Debug("initializing feature", zap.String("feature", "users"))
+
 	usersRepository := users_repository_postgres.NewUsersRepository(pool)
 	sessionRepository := users_repository_redis.NewRedisRepository(config)
 
@@ -69,6 +79,19 @@ func main() {
 		sessionTTL,
 	)
 
+	logger.Debug("initializing feature", zap.String("feature", "counter"))
+
+	counterRepository := counter_repository_postgres.NewCounterRepository(pool)
+
+	counterService := counter_service.NewCounterService(
+		counterRepository,
+	)
+
+	counterTransportHTTP := counter_transport_http.NewCounterHTTPHandler(
+		counterService,
+		userService,
+	)
+
 	logger.Debug("initializing HTTP server")
 
 	httpServer := core_http_server.NewHTTPServer(
@@ -80,8 +103,13 @@ func main() {
 		core_http_middleware.Trace(),
 	)
 
-	apiVersionRouter := core_http_server.NewAPIVersionRouter(core_http_server.ApiVersion1)
+	apiVersionRouter := core_http_server.NewAPIVersionRouter(
+		core_http_server.ApiVersion1,
+	)
+
 	apiVersionRouter.RegisterRoutes(usersTransportHTTP.Routes()...)
+	apiVersionRouter.RegisterRoutes(counterTransportHTTP.Routes()...)
+
 	httpServer.RegisterAPIRouters(apiVersionRouter)
 
 	httpServer.RegisterWebUI("./Client/Project")

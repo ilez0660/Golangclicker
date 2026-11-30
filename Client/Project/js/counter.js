@@ -7,9 +7,9 @@ const Counter = {
 
   init() {
     this.els = {
-      page:   document.getElementById("counterPage"),
-      user:   document.getElementById("userInfo"),
-      value:  document.getElementById("counterValue"),
+      page: document.getElementById("counterPage"),
+      user: document.getElementById("userInfo"),
+      value: document.getElementById("counterValue"),
       button: document.getElementById("counterBtn"),
       logout: document.getElementById("logoutBtn"),
     };
@@ -33,10 +33,12 @@ const Counter = {
 
     try {
       const data = await API.getCount();
-      this.count = data.count || 0;
-    } catch {
+      this.count = data.click ?? 0;
+    } catch (err) {
+      console.error("Не удалось загрузить счётчик:", err);
       this.count = 0;
     }
+
     this.pending = 0;
     this.render();
   },
@@ -48,45 +50,61 @@ const Counter = {
   handleClick() {
     this.count += 1;
     this.pending += 1;
+
+    console.log("Click:", this.count, "Pending:", this.pending);
+
     this.render();
 
     if (this.pending >= this.FLUSH_EVERY) {
-      this.flush();
+        console.log("Flush triggered");
+        this.flush();
     }
   },
 
   async flush() {
-    if (this.pending === 0 || this.flushing) return;
+    if (this.pending === 0 || this.flushing) {
+        console.log("Flush skipped:", {
+            pending: this.pending,
+            flushing: this.flushing,
+        });
+        return;
+    }
 
     this.flushing = true;
-    const delta = this.pending;
+
+    const pending = this.pending;
     this.pending = 0;
 
+    const click = this.count;
+
+    console.log("Sending counter:", click);
+
     try {
-      const data = await API.addClick(delta);
-      this.count = data.count;
-      this.render();
+        await API.setCounter(click);
+        console.log("Counter saved:", click);
     } catch (err) {
-      this.pending += delta;
-      console.error("Не удалось сохранить клики:", err);
+        this.pending += pending;
+        console.error("Failed to save counter:", err);
     } finally {
-      this.flushing = false;
+        this.flushing = false;
+
+        if (this.pending >= this.FLUSH_EVERY) {
+            this.flush();
+        }
     }
   },
 
   flushOnUnload() {
     if (this.pending === 0) return;
 
-    const delta = this.pending;
+    const pending = this.pending;
     this.pending = 0;
 
-    try {
-      API.saveClicksOnUnload(delta);
-    } catch (err) {
-      this.pending += delta;
-    }
+    API.saveCounterOnUnload(this.count).catch((err) => {
+        this.pending += pending;
+        console.error("Failed to save counter on unload:", err);
+    });
   },
-
   async handleLogout() {
     await this.flush();
     await Auth.logout();
