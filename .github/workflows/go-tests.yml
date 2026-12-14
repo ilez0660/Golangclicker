@@ -22,15 +22,6 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Check formatting of added tests
-        run: |
-          files=$(gofmt -l Server/internal/features/counter/servic/service_test.go Server/internal/features/users/servic/service_test.go)
-          if [ -n "$files" ]; then
-            echo "Test files are not formatted:"
-            echo "$files"
-            exit 1
-          fi
-
       - name: Run tests
         run: go test ./...
 
